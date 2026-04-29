@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trustate Sales Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a8c 100%);
+            color: white;
+            padding: 24px 32px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .last-refreshed {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background-color: white;
+            color: #1e3a5f;
+        }
+
+        .btn-primary:hover {
+            background-color: #f3f4f6;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: white;
+            border: 1px solid white;
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6b7280;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .card-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .filters-section {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 32px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .filters-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6b7280;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            padding: 8px 14px;
+            border: 1px solid #e5e7eb;
+            background-color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: #1e3a5f;
+            color: #1e3a5f;
+        }
+
+        .filter-btn.active {
+            background-color: #1e3a5f;
+            color: white;
+            border-color: #1e3a5f;
+        }
+
+        select {
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: white;
+            min-width: 150px;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            min-width: 250px;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            overflow-x: auto;
+            transform: rotateX(180deg);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .table-container table {
+            transform: rotateX(180deg);
+        }
+
+        table {
+            min-width: 1800px;
+            width: max-content;
+            border-collapse: collapse;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background-color: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+            z-index: 10;
+        }
+
+        th {
+            padding: 14px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6b7280;
+            white-space: nowrap;
+            user-select: none;
+            cursor: pointer;
+            border-right: 1px solid #e5e7eb;
+        }
+
+        th:hover {
+            background-color: #f3f4f6;
+        }
+
+        /* Frozen firm_name column (2nd column) */
+        th:nth-child(2),
+        td:nth-child(2) {
+            position: sticky;
+            left: 0;
+            z-index: 5;
+            background-color: white;
+            box-shadow: 2px 0 4px rgba(0,0,0,0.08);
+            min-width: 200px;
+        }
+
+        thead th:nth-child(2) {
+            z-index: 15;
+            background-color: #f9fafb;
+        }
+
+        tbody tr:nth-child(odd) td:nth-child(2) {
+            background-color: #f9fafb;
+        }
+
+        tbody tr:hover td:nth-child(2) {
+            background-color: #f3f4f6;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #e5e7eb;
+            transition: background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #f9fafb;
+        }
+
+        tbody tr:nth-child(odd) {
+            background-color: #f9fafb;
+        }
+
+        td {
+            padding: 14px;
+            font-size: 14px;
+            border-right: 1px solid #e5e7eb;
+        }
+
+        .subscriber-name {
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-solo {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .badge-small-firm {
+            background-color: #f0fdf4;
+            color: #166534;
+        }
+
+        .badge-mid-large-firm {
+            background-color: #faf5ff;
+            color: #7e22ce;
+        }
+
+        .status-select {
+            padding: 6px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            background-color: white;
+        }
+
+        .status-select.overridden {
+            border: 2px dashed #f97316;
+            background-color: #fffbeb;
+        }
+
+        .status-select.fully-activated {
+            background-color: #f0fdf4;
+            color: #166534;
+            border-color: #166534;
+        }
+
+        .status-select.needs-attention {
+            background-color: #fef3c7;
+            color: #d97706;
+            border-color: #d97706;
+        }
+
+        .status-select.at-risk {
+            background-color: #fee2e2;
+            color: #dc2626;
+            border-color: #dc2626;
+        }
+
+        .outreach-select {
+            padding: 6px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            background-color: white;
+            min-width: 130px;
+        }
+        .outreach-select.booked-meeting {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-color: #1e40af;
+        }
+        .outreach-select.emailed {
+            background-color: #f0fdf4;
+            color: #166534;
+            border-color: #166534;
+        }
+        .outreach-select.called {
+            background-color: #faf5ff;
+            color: #7e22ce;
+            border-color: #7e22ce;
+        }
+        .outreach-select.no-response {
+            background-color: #fef3c7;
+            color: #92400e;
+            border-color: #92400e;
+        }
+
+        .notes-cell {
+            min-width: 200px;
+        }
+        .notes-input {
+            width: 100%;
+            min-width: 180px;
+            padding: 6px 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+            resize: none;
+            height: 32px;
+            transition: border-color 0.2s, height 0.2s;
+        }
+        .notes-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+            height: 60px;
+        }
+        .notes-input.has-content {
+            background-color: #fffbeb;
+            border-color: #f59e0b;
+        }
+
+        .days-active {
+            font-weight: 600;
+        }
+
+        .days-active.green {
+            color: #16a34a;
+        }
+
+        .days-active.amber {
+            color: #d97706;
+        }
+
+        .days-active.red {
+            color: #dc2626;
+        }
+
+        .matters-status {
+            font-weight: 600;
+        }
+
+        .matters-status.green {
+            color: #16a34a;
+        }
+
+        .matters-status.red {
+            color: #dc2626;
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .score-bar {
+            width: 80px;
+            height: 6px;
+            background-color: #e5e7eb;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            background-color: #3b82f6;
+            transition: width 0.3s;
+        }
+
+        .row-count {
+            padding: 14px;
+            font-size: 12px;
+            color: #6b7280;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #1e3a5f;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-box {
+            background-color: #fee2e2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 16px;
+            color: #dc2626;
+            margin: 16px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .error-box button {
+            background-color: #dc2626;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .error-box button:hover {
+            background-color: #b91c1c;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 16px;
+            }
+
+            .header-top {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .summary-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .filters-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .filter-buttons {
+                flex-wrap: wrap;
+            }
+
+            .table-container {
+                overflow-x: auto;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            td, th {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-top">
+            <h1>Trustate Sales Dashboard — Subscriber Activation Tracker</h1>
+            <div class="header-controls">
+                <div class="last-refreshed">Last refreshed: <span id="refreshTime">--:--:--</span></div>
+                <button class="btn btn-primary" id="refreshBtn">Refresh</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="errorBox"></div>
+
+        <div class="summary-cards">
+            <div class="card">
+                <div class="card-label">Total Subscribers</div>
+                <div class="card-value" id="totalSubscribers">-</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Fully Active</div>
+                <div class="card-value" id="fullyActivated">-</div>
+            </div>
+            <div class="card">
+                <div class="card-label">At Risk</div>
+                <div class="card-value" id="atRisk">-</div>
+            </div>
+        </div>
+
+        <div class="filters-section">
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label>Status</label>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">Show All</button>
+                        <button class="filter-btn" data-filter="within45">Within 45 Days</button>
+                        <button class="filter-btn" data-filter="at-risk">At Risk</button>
+                        <button class="filter-btn" data-filter="needs-attention">Needs Attention</button>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <label>Plan</label>
+                    <select id="planFilter">
+                        <option value="all">All Plans</option>
+                        <option value="Solo">Solo</option>
+                        <option value="Small Firm">Small Firm</option>
+                        <option value="Mid-Large Firm">Mid-Large Firm</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Billing</label>
+                    <select id="billingFilter">
+                        <option value="all">All</option>
+                        <option value="Monthly">Monthly</option>
+                        <option value="Annual">Annual</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Search</label>
+                    <input type="text" class="search-input" id="searchInput" placeholder="Search by name or email...">
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th data-column="subscriber_name">Subscriber Name</th>
+                        <th data-column="firm_name">Firm Name</th>
+                        <th data-column="email">Email</th>
+                        <th data-column="plan">Plan</th>
+                        <th data-column="billing">Billing</th>
+                        <th data-column="mrr">MRR</th>
+                        <th data-column="amount">Amount</th>
+                        <th data-column="sub_start">Sub Start</th>
+                        <th data-column="days_active">Days Active</th>
+                        <th data-column="matters">Matters</th>
+                        <th data-column="team_members">Team Members</th>
+                        <th data-column="tasks">Tasks</th>
+                        <th data-column="searches">Searches</th>
+                        <th data-column="score">Score</th>
+                        <th data-column="status">Status</th>
+                        <th data-column="outreach">Outreach</th>
+                        <th data-column="notes">Notes</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+        <div class="row-count" id="rowCount"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://pihfwqihwjeepnaasung.supabase.co/functions/v1/dashboard-api';
+        
+        let allSubscribers = [];
+        let sortConfig = { column: null, direction: 'asc' };
+        const overrides = {};
+        const outreachData = {};
+
+        // Load overrides and outreach from localStorage
+        function loadOverrides() {
+            const stored = localStorage.getItem('trustate_status_overrides');
+            if (stored) {
+                Object.assign(overrides, JSON.parse(stored));
+            }
+            const storedOutreach = localStorage.getItem('trustate_outreach_data');
+            if (storedOutreach) {
+                Object.assign(outreachData, JSON.parse(storedOutreach));
+            }
+        }
+
+        // Save overrides to localStorage
+        function saveOverrides() {
+            localStorage.setItem('trustate_status_overrides', JSON.stringify(overrides));
+        }
+
+        function saveOutreach() {
+            localStorage.setItem('trustate_outreach_data', JSON.stringify(outreachData));
+        }
+
+        function getOutreachClass(type) {
+            if (type === 'Booked Meeting') return 'booked-meeting';
+            if (type === 'Emailed') return 'emailed';
+            if (type === 'Called') return 'called';
+            if (type === 'No Response') return 'no-response';
+            return '';
+        }
+
+        // Fetch data from API
+        async function fetchDashboardData() {
+            try {
+                showLoading();
+                clearError();
+                
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                allSubscribers = data.subscribers || [];
+
+                // Apply overrides from localStorage
+                allSubscribers.forEach(sub => {
+                    if (overrides[sub.portal_id]) {
+                        sub.status = overrides[sub.portal_id];
+                    }
+                });
+
+                updateRefreshTime();
+                renderDashboard();
+                hideLoading();
+            } catch (error) {
+                showError(`Failed to load dashboard: ${error.message}`);
+                hideLoading();
+            }
+        }
+
+        function updateRefreshTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+            document.getElementById('refreshTime').textContent = timeStr;
+        }
+
+        function showLoading() {
+            document.getElementById('tableBody').innerHTML = `
+                <tr>
+                    <td colspan="17" style="text-align: center; padding: 40px;">
+                        <div class="loading-spinner"></div>
+                        <div style="margin-top: 16px;">Loading dashboard...</div>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function hideLoading() {
+            // Loading state will be replaced by renderTable
+        }
+
+        function showError(message) {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.innerHTML = `
+                <div class="error-box">
+                    <div>${message}</div>
+                    <button onclick="location.reload()">Retry</button>
+                </div>
+            `;
+        }
+
+        function clearError() {
+            document.getElementById('errorBox').innerHTML = '';
+        }
+
+        function renderDashboard() {
+            const filtered = getFilteredSubscribers();
+            updateSummaryCards(filtered);
+            renderTable(filtered);
+        }
+
+        function getFilteredSubscribers() {
+            let filtered = [...allSubscribers];
+
+            // Status filter
+            const statusFilter = document.querySelector('.filter-btn.active').dataset.filter;
+            if (statusFilter !== 'all') {
+                if (statusFilter === 'within45') {
+                    filtered = filtered.filter(s => s.days_active <= 45);
+                } else if (statusFilter === 'at-risk') {
+                    filtered = filtered.filter(s => s.status === 'At Risk');
+                } else if (statusFilter === 'needs-attention') {
+                    filtered = filtered.filter(s => s.status === 'Needs Attention');
+                }
+            }
+
+            // Plan filter
+            const planFilter = document.getElementById('planFilter').value;
+            if (planFilter !== 'all') {
+                filtered = filtered.filter(s => s.plan === planFilter);
+            }
+
+            // Billing filter
+            const billingFilter = document.getElementById('billingFilter').value;
+            if (billingFilter !== 'all') {
+                filtered = filtered.filter(s => s.billing === billingFilter);
+            }
+
+            // Search filter
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            if (searchTerm) {
+                filtered = filtered.filter(s => 
+                    s.subscriber_name.toLowerCase().includes(searchTerm) ||
+                    s.email.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            // Sorting
+            if (sortConfig.column) {
+                filtered.sort((a, b) => {
+                    let aVal = a[sortConfig.column];
+                    let bVal = b[sortConfig.column];
+
+                    if (typeof aVal === 'string') {
+                        aVal = aVal.toLowerCase();
+                        bVal = bVal.toLowerCase();
+                    }
+
+                    if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+                    if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+                    return 0;
+                });
+            }
+
+            return filtered;
+        }
+
+        function updateSummaryCards(filtered) {
+            const totalSubscribers = allSubscribers.length;
+            const fullyActivated = allSubscribers.filter(s => s.status === 'Fully Active').length;
+            const atRisk = allSubscribers.filter(s => s.status === 'At Risk' || s.status === 'Needs Attention').length;
+
+            document.getElementById('totalSubscribers').textContent = totalSubscribers;
+            document.getElementById('fullyActivated').textContent = fullyActivated;
+            document.getElementById('atRisk').textContent = atRisk;
+        }
+
+        function getPlanBadgeClass(plan) {
+            if (plan === 'Solo') return 'badge-solo';
+            if (plan === 'Small Firm') return 'badge-small-firm';
+            if (plan === 'Mid-Large Firm') return 'badge-mid-large-firm';
+            return 'badge-solo';
+        }
+
+        function getStatusSelectClass(status) {
+            if (status === 'Fully Active') return 'fully-activated';
+            if (status === 'Needs Attention') return 'needs-attention';
+            if (status === 'At Risk') return 'at-risk';
+            return '';
+        }
+
+        function renderTable(filtered) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            filtered.forEach(sub => {
+                const daysActive = parseInt(sub.days_active) || 0;
+                const daysClass = daysActive <= 14 ? 'green' : daysActive <= 30 ? 'amber' : 'red';
+                const mattersCount = parseInt(sub.matters) || 0;
+                const mattersClass = mattersCount > 0 ? 'green' : 'red';
+                const scoreNum = parseInt(sub.score) || 0;
+                const scorePercent = (scoreNum / 4) * 100;
+
+                const isOverridden = overrides[sub.portal_id] !== undefined;
+                const overriddenClass = isOverridden ? 'overridden' : '';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="subscriber-name">${escapeHtml(sub.subscriber_name)}</span></td>
+                    <td>${escapeHtml(sub.firm_name)}</td>
+                    <td>${escapeHtml(sub.email)}</td>
+                    <td><span class="badge ${getPlanBadgeClass(sub.plan)}">${escapeHtml(sub.plan)}</span></td>
+                    <td>${escapeHtml(sub.billing)}</td>
+                    <td>$${parseFloat(sub.mrr || 0).toLocaleString('en-US', {maximumFractionDigits: 0})}</td>
+                    <td>${escapeHtml(sub.amount || '')}</td>
+                    <td>${formatDate(sub.sub_start)}</td>
+                    <td><span class="days-active ${daysClass}">${daysActive}</span></td>
+                    <td><span class="matters-status ${mattersClass}">${mattersCount}</span></td>
+                    <td>${parseInt(sub.team_members) || 0}</td>
+                    <td>${parseInt(sub.tasks) || 0}</td>
+                    <td>${parseInt(sub.searches) || 0}</td>
+                    <td>
+                        <div class="score-container">
+                            <span>${scoreNum}/4</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: ${scorePercent}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <select class="status-select ${getStatusSelectClass(sub.status)} ${overriddenClass}" data-portal-id="${sub.portal_id}">
+                            <option value="Fully Active" ${sub.status === 'Fully Active' ? 'selected' : ''}>Fully Active</option>
+                            <option value="Needs Attention" ${sub.status === 'Needs Attention' ? 'selected' : ''}>Needs Attention</option>
+                            <option value="At Risk" ${sub.status === 'At Risk' ? 'selected' : ''}>At Risk</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select class="outreach-select ${getOutreachClass(outreachData[sub.portal_id]?.type)}" data-portal-id="${sub.portal_id}">
+                            <option value="" ${!outreachData[sub.portal_id]?.type ? 'selected' : ''}>-- None --</option>
+                            <option value="Booked Meeting" ${outreachData[sub.portal_id]?.type === 'Booked Meeting' ? 'selected' : ''}>Booked Meeting</option>
+                            <option value="Emailed" ${outreachData[sub.portal_id]?.type === 'Emailed' ? 'selected' : ''}>Emailed</option>
+                            <option value="Called" ${outreachData[sub.portal_id]?.type === 'Called' ? 'selected' : ''}>Called</option>
+                            <option value="No Response" ${outreachData[sub.portal_id]?.type === 'No Response' ? 'selected' : ''}>No Response</option>
+                        </select>
+                    </td>
+                    <td class="notes-cell">
+                        <textarea class="notes-input ${outreachData[sub.portal_id]?.note ? 'has-content' : ''}"
+                            data-portal-id="${sub.portal_id}"
+                            placeholder="Add a note...">${escapeHtml(outreachData[sub.portal_id]?.note || '')}</textarea>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            // Attach status change listeners
+            document.querySelectorAll('.status-select').forEach(select => {
+                select.addEventListener('change', handleStatusChange);
+            });
+
+            // Attach outreach listeners
+            document.querySelectorAll('.outreach-select').forEach(select => {
+                select.addEventListener('change', (e) => {
+                    const portalId = e.target.dataset.portalId;
+                    if (!outreachData[portalId]) outreachData[portalId] = {};
+                    outreachData[portalId].type = e.target.value || undefined;
+                    if (!outreachData[portalId].type && !outreachData[portalId].note) {
+                        delete outreachData[portalId];
+                    }
+                    e.target.className = 'outreach-select ' + getOutreachClass(e.target.value);
+                    saveOutreach();
+                });
+            });
+
+            // Attach notes listeners
+            document.querySelectorAll('.notes-input').forEach(textarea => {
+                textarea.addEventListener('blur', (e) => {
+                    const portalId = e.target.dataset.portalId;
+                    const note = e.target.value.trim();
+                    if (!outreachData[portalId]) outreachData[portalId] = {};
+                    outreachData[portalId].note = note || undefined;
+                    if (!outreachData[portalId].type && !outreachData[portalId].note) {
+                        delete outreachData[portalId];
+                    }
+                    e.target.classList.toggle('has-content', !!note);
+                    saveOutreach();
+                });
+            });
+
+            // Update row count
+            document.getElementById('rowCount').textContent = `Showing ${filtered.length} of ${allSubscribers.length} subscribers`;
+        }
+
+        function handleStatusChange(event) {
+            const select = event.target;
+            const portalId = select.dataset.portalId;
+            const newStatus = select.value;
+
+            // Update override
+            overrides[portalId] = newStatus;
+            saveOverrides();
+
+            // Update the select styling
+            select.className = 'status-select overridden ' + getStatusSelectClass(newStatus).split(' ').slice(1).join(' ');
+
+            // Update the subscriber data
+            const sub = allSubscribers.find(s => s.portal_id === portalId);
+            if (sub) {
+                sub.status = newStatus;
+                renderDashboard();
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function escapeHtml(text) {
+            if (text == null) return '';
+            const str = String(text);
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return str.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Event listeners
+        document.getElementById('refreshBtn').addEventListener('click', fetchDashboardData);
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                renderDashboard();
+            });
+        });
+
+        document.getElementById('planFilter').addEventListener('change', renderDashboard);
+        document.getElementById('billingFilter').addEventListener('change', renderDashboard);
+        document.getElementById('searchInput').addEventListener('input', renderDashboard);
+
+        document.querySelectorAll('th[data-column]').forEach(th => {
+            th.addEventListener('click', () => {
+                const column = th.dataset.column;
+                if (sortConfig.column === column) {
+                    sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+                } else {
+                    sortConfig.column = column;
+                    sortConfig.direction = 'asc';
+                }
+
+                // Update header indicators
+                document.querySelectorAll('th[data-column]').forEach(h => {
+                    h.textContent = h.textContent.replace(/\s*[↑↓]\s*$/, '');
+                });
+
+                if (sortConfig.column) {
+                    const indicator = sortConfig.direction === 'asc' ? '↑' : '↓';
+                    th.textContent += ` ${indicator}`;
+                }
+
+                renderDashboard();
+            });
+        });
+
+        // Initialize
+        loadOverrides();
+        fetchDashboardData();
+    </script>
+</body>
+</html>
